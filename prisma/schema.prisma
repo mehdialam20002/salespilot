@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(VIEWER)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  imports      Import[]  @relation("UploadedBy")
+  @@index([role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Import {
+  id             String       @id @default(cuid())
+  uploadedById   String
+  uploadedBy     User         @relation("UploadedBy", fields: [uploadedById], references: [id])
+  fileName       String
+  fileHash       String?
+  totalRows      Int          @default(0)
+  processedRows  Int          @default(0)
+  successfulRows Int          @default(0)
+  failedRows     Int          @default(0)
+  status         ImportStatus @default(PENDING)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  errorSummary   String?
+  createdAt      DateTime     @default(now())
+  orders         Order[]
+  errors         ImportError[]
+  @@index([uploadedById, createdAt])
+  @@index([status])
+  @@index([fileHash])
+}
+
+model Order {
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  customerName String
+  product      String
+  category     String
+  quantity     Int
+  amount       Decimal  @db.Decimal(14, 2)
+  orderDate    DateTime
+  status       String
+  importId     String?
+  import       Import?  @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  @@index([orderDate, id])
+  @@index([category, orderDate])
+  @@index([status, orderDate])
+  @@index([customerName])
+  @@index([amount, id])
+  @@index([product])
+}
+
+model ImportError {
+  id           String   @id @default(cuid())
+  importId     String
+  import       Import   @relation(fields: [importId], references: [id], onDelete: Cascade)
+  rowNumber    Int
+  rawRow       String
+  errorMessage String
+  createdAt    DateTime @default(now())
+  @@index([importId, rowNumber])
+}

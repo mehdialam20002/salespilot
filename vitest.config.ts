@@ -1,0 +1,2 @@
+import { defineConfig } from "vitest/config"; import path from "path";
+export default defineConfig({ resolve:{alias:{"@":path.resolve(__dirname,"src")}}, test:{ environment:"node", include:["tests/**/*.test.ts"], testTimeout:120000, hookTimeout:120000, fileParallelism:false, env:{ NODE_ENV:"test", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://salespilot:salespilot@localhost:5433/salespilot_test", SESSION_SECRET:"test-session-secret-at-least-32-chars-long" } } });

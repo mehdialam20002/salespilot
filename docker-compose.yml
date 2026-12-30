@@ -1,0 +1,7 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: salespilot, POSTGRES_PASSWORD: salespilot, POSTGRES_DB: salespilot }
+    ports: ["5432:5432"]
+    volumes: ["salespilot-db:/var/lib/postgresql/data"]
+volumes: { salespilot-db: {} }
